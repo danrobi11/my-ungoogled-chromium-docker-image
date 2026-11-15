@@ -4,6 +4,7 @@
 # so default stays the analog card (hw:1,0). Nothing here installs
 # Pulse on the host.
 #
+# podman pull ghcr.io/danrobi11/ungoogled-chromium:latest
 # podman run -d --name ungoogled-chromium \
 #   --shm-size=1g \
 #   --security-opt label=disable \
@@ -106,10 +107,10 @@ RUN printf '%s\n' \
     'fi' \
     '' \
     'if ! pulseaudio --check >/dev/null 2>&1; then' \
-    '  pulseaudio --daemonize=yes --exit-idle-time=-1 --log-target=stderr || true' \
+    '  pulseaudio --daemonize=no --exit-idle-time=-1 >/tmp/pulse.log 2>&1 &' \
     'fi' \
     '' \
-    'exec /opt/ungoogled-chromium/chrome --ozone-platform=x11 --use-gl=angle --use-angle=gl --disable-gpu-sandbox --disable-features=Vulkan,VaapiVideoDecoder --renderer-process-limit=2 --no-first-run --no-default-browser-check --user-data-dir=/home/chromeuser/.config/chromium "$$@"' \
+    'exec /opt/ungoogled-chromium/chrome --ozone-platform=x11 --use-gl=angle --use-angle=gl --disable-features=Vulkan,VaapiVideoDecoder --renderer-process-limit=2 --no-first-run --no-default-browser-check --user-data-dir=/home/chromeuser/.config/chromium "$$@"' \
     > /usr/local/bin/ungoogled-chromium && \
     chmod 755 /usr/local/bin/ungoogled-chromium
 
