@@ -1,0 +1,35 @@
+name: Build Ungoogled-Chromium Image
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Containerfile'
+      - '.github/workflows/ungoogled-chromium-image.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Build image
+        run: |
+          podman build \
+            -t ghcr.io/${{ github.repository_owner }}/ungoogled-chromium:latest \
+            -f Containerfile \
+            .
+
+      - name: Login to GHCR
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | podman login ghcr.io -u ${{ github.actor }} --password-stdin
+
+      - name: Push image
+        run: |
+          podman push ghcr.io/${{ github.repository_owner }}/ungoogled-chromium:latest
