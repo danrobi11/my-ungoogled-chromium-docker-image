@@ -76,52 +76,42 @@ RUN dnf install -y --setopt=install_weak_deps=False \
 
 # Analog card only. udev detection would prefer HDMI card 0.
 # tsched=0 is the smoother path on the E425 CX20590.
-RUN cat > /etc/pulse/default.pa <<'EOF'
-.fail
-
-load-module module-native-protocol-unix auth-anonymous=1
-
-load-module module-alsa-sink device=default tsched=0
-load-module module-alsa-source device=default tsched=0
-load-module module-always-sink
-EOF
+# One continued RUN: this podman builder treats a heredoc as new instructions.
+RUN printf '%s\n' \
+    '.fail' \
+    '' \
+    'load-module module-native-protocol-unix auth-anonymous=1' \
+    '' \
+    'load-module module-alsa-sink device=default tsched=0' \
+    'load-module module-alsa-source device=default tsched=0' \
+    'load-module module-always-sink' \
+    > /etc/pulse/default.pa
 
 RUN printf '\nexit-idle-time = -1\nflat-volumes = no\n' >> /etc/pulse/daemon.conf
 
-RUN cat > /usr/local/bin/ungoogled-chromium <<'EOF'
-#!/bin/sh
-set -eu
-
-export HOME=/home/chromeuser
-export USER=chromeuser
-export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/runtime-chromeuser}"
-export NO_AT_BRIDGE=1
-
-mkdir -p "$XDG_RUNTIME_DIR" /home/chromeuser/.config/chromium /home/chromeuser/Downloads
-chmod 700 "$XDG_RUNTIME_DIR"
-
-if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ]; then
-  eval "$(dbus-launch --sh-syntax)" || true
-fi
-
-if ! pulseaudio --check >/dev/null 2>&1; then
-  pulseaudio --daemonize=yes --exit-idle-time=-1 --log-target=stderr || true
-fi
-
-exec /opt/ungoogled-chromium/chrome \
-  --ozone-platform=x11 \
-  --use-gl=angle \
-  --use-angle=gl \
-  --disable-gpu-sandbox \
-  --disable-features=Vulkan,VaapiVideoDecoder \
-  --renderer-process-limit=2 \
-  --no-first-run \
-  --no-default-browser-check \
-  --user-data-dir=/home/chromeuser/.config/chromium \
-  "$@"
-EOF
-
-RUN chmod 755 /usr/local/bin/ungoogled-chromium
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'set -eu' \
+    '' \
+    'export HOME=/home/chromeuser' \
+    'export USER=chromeuser' \
+    'export XDG_RUNTIME_DIR="$${XDG_RUNTIME_DIR:-/tmp/runtime-chromeuser}"' \
+    'export NO_AT_BRIDGE=1' \
+    '' \
+    'mkdir -p "$$XDG_RUNTIME_DIR" /home/chromeuser/.config/chromium /home/chromeuser/Downloads' \
+    'chmod 700 "$$XDG_RUNTIME_DIR"' \
+    '' \
+    'if [ -z "$${DBUS_SESSION_BUS_ADDRESS:-}" ]; then' \
+    '  eval "$$(dbus-launch --sh-syntax)" || true' \
+    'fi' \
+    '' \
+    'if ! pulseaudio --check >/dev/null 2>&1; then' \
+    '  pulseaudio --daemonize=yes --exit-idle-time=-1 --log-target=stderr || true' \
+    'fi' \
+    '' \
+    'exec /opt/ungoogled-chromium/chrome --ozone-platform=x11 --use-gl=angle --use-angle=gl --disable-gpu-sandbox --disable-features=Vulkan,VaapiVideoDecoder --renderer-process-limit=2 --no-first-run --no-default-browser-check --user-data-dir=/home/chromeuser/.config/chromium "$$@"' \
+    > /usr/local/bin/ungoogled-chromium && \
+    chmod 755 /usr/local/bin/ungoogled-chromium
 
 ARG CHROMIUM_VERSION=156.0.8078.79-1
 ARG CHROMIUM_SHA256=d35a9064068274af1a2efa8bcb9b42306e590f9b5c929789f2e0e51a35880499
