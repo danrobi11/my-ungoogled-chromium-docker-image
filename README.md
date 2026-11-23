@@ -33,5 +33,5 @@ X-GNOME-Autostart-enabled=true
 
 ### Create the `ungoogled-chromium` container:
 ```
-podman run -d --name ungoogled-chromium --shm-size=1g --security-opt label=disable --userns=keep-id --group-add keep-groups -e DISPLAY="$DISPLAY" -v /tmp/.X11-unix:/tmp/.X11-unix -v "$HOME/.asoundrc":/etc/asound.conf:ro -v "$HOME":"$HOME" -v "$HOME/ungoogled-chromium-config":/home/chromeuser/.config -v "$HOME/Downloads":/home/chromeuser/Downloads --device /dev/dri --device /dev/snd ghcr.io/danrobi11/ungoogled-chromium:latest
+podman run -it --rm --name ungoogled-chromium --shm-size=1g --security-opt label=disable --userns=keep-id --network=host --group-add keep-groups -e DISPLAY="$DISPLAY" -v /tmp/.X11-unix:/tmp/.X11-unix -v /etc/hosts:/etc/hosts:ro -v "$HOME/.asoundrc":/etc/asound.conf:ro -v "$HOME":"$HOME" -v "$HOME/ungoogled-chromium-config":/home/chromeuser/.config -v "$HOME/Downloads":/home/chromeuser/Downloads --device /dev/dri --device /dev/snd ghcr.io/danrobi11/ungoogled-chromium:latest
 ```
