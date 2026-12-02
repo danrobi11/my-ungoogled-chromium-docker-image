@@ -59,6 +59,7 @@ RUN dnf install -y --setopt=install_weak_deps=False \
     dejavu-sans-mono-fonts \
     google-noto-emoji-color-fonts \
     wget \
+    jq \
     xz \
     ca-certificates && \
     dnf clean all && \
@@ -103,15 +104,20 @@ RUN printf '%s\n' \
     > /usr/local/bin/ungoogled-chromium && \
     chmod 755 /usr/local/bin/ungoogled-chromium
 
-ARG CHROMIUM_VERSION=156.0.8078.79-1
-ARG CHROMIUM_SHA256=d35a9064068274af1a2efa8bcb9b42306e590f9b5c929789f2e0e51a35880499
-
-RUN wget -O /tmp/ungoogled-chromium.tar.xz \
-      "https://github.com/ungoogled-software/ungoogled-chromium-portablelinux/releases/download/${CHROMIUM_VERSION}/ungoogled-chromium-${CHROMIUM_VERSION}-x86_64_linux.tar.xz" && \
-    echo "${CHROMIUM_SHA256}  /tmp/ungoogled-chromium.tar.xz" | sha256sum -c - && \
-    tar -xJf /tmp/ungoogled-chromium.tar.xz -C /opt && \
-    mv "/opt/ungoogled-chromium-${CHROMIUM_VERSION}-x86_64_linux" /opt/ungoogled-chromium && \
-    rm -f /tmp/ungoogled-chromium.tar.xz && \
+RUN set -eu; \
+    json=$$(wget -qO- https://api.github.com/repos/ungoogled-software/ungoogled-chromium-portablelinux/releases/latest); \
+    name=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .name'); \
+    url=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .browser_download_url'); \
+    sum=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .digest' | sed 's/^sha256://'); \
+    test -n "$$name"; \
+    test -n "$$url"; \
+    test -n "$$sum"; \
+    wget -O /tmp/ungoogled-chromium.tar.xz "$$url"; \
+    echo "$$sum  /tmp/ungoogled-chromium.tar.xz" | sha256sum -c -; \
+    tar -xJf /tmp/ungoogled-chromium.tar.xz -C /opt; \
+    dir=$$(printf '%s\n' "$$name" | sed 's/\.tar\.xz$$//'); \
+    mv "/opt/$$dir" /opt/ungoogled-chromium; \
+    rm -f /tmp/ungoogled-chromium.tar.xz; \
     chmod 755 /opt/ungoogled-chromium/chrome /opt/ungoogled-chromium/chrome-wrapper
 
 RUN useradd -m -u 1000 chromeuser && \
