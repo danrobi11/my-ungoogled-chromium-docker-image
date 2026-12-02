@@ -104,21 +104,27 @@ RUN printf '%s\n' \
     > /usr/local/bin/ungoogled-chromium && \
     chmod 755 /usr/local/bin/ungoogled-chromium
 
-RUN set -eu; \
-    json=$$(wget -qO- https://api.github.com/repos/ungoogled-software/ungoogled-chromium-portablelinux/releases/latest); \
-    name=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .name'); \
-    url=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .browser_download_url'); \
-    sum=$$(printf '%s\n' "$$json" | jq -r '.assets[] | select(.name | endswith("-x86_64_linux.tar.xz")) | .digest' | sed 's/^sha256://'); \
-    test -n "$$name"; \
-    test -n "$$url"; \
-    test -n "$$sum"; \
-    wget -O /tmp/ungoogled-chromium.tar.xz "$$url"; \
-    echo "$$sum  /tmp/ungoogled-chromium.tar.xz" | sha256sum -c -; \
-    tar -xJf /tmp/ungoogled-chromium.tar.xz -C /opt; \
-    dir=$$(printf '%s\n' "$$name" | sed 's/\.tar\.xz$$//'); \
-    mv "/opt/$$dir" /opt/ungoogled-chromium; \
-    rm -f /tmp/ungoogled-chromium.tar.xz; \
-    chmod 755 /opt/ungoogled-chromium/chrome /opt/ungoogled-chromium/chrome-wrapper
+RUN printf '%s\n' \
+    '#!/bin/sh' \
+    'set -eu' \
+    'wget -qO /tmp/release.json https://api.github.com/repos/ungoogled-software/ungoogled-chromium-portablelinux/releases/latest' \
+    'name=$(jq -r ".assets[].name" /tmp/release.json | grep -F x86_64_linux.tar.xz)' \
+    'url=$(jq -r --arg name "$name" ".assets[] | select(.name == \$name) | .browser_download_url" /tmp/release.json)' \
+    'sum=$(jq -r --arg name "$name" ".assets[] | select(.name == \$name) | .digest" /tmp/release.json | sed "s/^sha256://")' \
+    'test -n "$name"' \
+    'test -n "$url"' \
+    'test -n "$sum"' \
+    'wget -O /tmp/ungoogled-chromium.tar.xz "$url"' \
+    'echo "$sum  /tmp/ungoogled-chromium.tar.xz" | sha256sum -c -' \
+    'tar -xJf /tmp/ungoogled-chromium.tar.xz -C /opt' \
+    'dir=$(basename "$name" .tar.xz)' \
+    'mv "/opt/$dir" /opt/ungoogled-chromium' \
+    'rm -f /tmp/ungoogled-chromium.tar.xz /tmp/release.json' \
+    'chmod 755 /opt/ungoogled-chromium/chrome /opt/ungoogled-chromium/chrome-wrapper' \
+    > /tmp/fetch-chromium.sh && \
+    chmod 755 /tmp/fetch-chromium.sh && \
+    /tmp/fetch-chromium.sh && \
+    rm -f /tmp/fetch-chromium.sh
 
 RUN useradd -m -u 1000 chromeuser && \
     mkdir -p /home/chromeuser/.config/chromium /home/chromeuser/Downloads && \
